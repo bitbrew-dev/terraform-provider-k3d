@@ -1,3 +1,5 @@
 storage_path = "/absolute/path/to/data/storage"
 
 # enable_secrets = true
+
+# acme_web_image = { repository = "ghcr.io/your-org/acme-web", tag = "1.0.1" }

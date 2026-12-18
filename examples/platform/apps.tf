@@ -1,3 +1,18 @@
+locals {
+  acme_web_image = var.acme_web_image != null ? var.acme_web_image : {
+    repository = k3d_image.acme_web[0].name
+    tag        = k3d_image.acme_web[0].tag
+  }
+}
+
+resource "k3d_image" "acme_web" {
+  count = var.acme_web_image == null ? 1 : 0
+
+  cluster  = k3d_cluster.platform.id
+  name     = "acme-web"
+  src_path = abspath("${path.module}/apps/acme-web")
+}
+
 resource "k3d_helm_release" "acme_web" {
   cluster   = k3d_cluster.platform.id
   namespace = k3d_namespace.injected["app"].name
@@ -5,6 +20,7 @@ resource "k3d_helm_release" "acme_web" {
   src_path  = abspath("${path.module}/charts/acme-web")
 
   values = [yamlencode({
+    image          = local.acme_web_image
     existingSecret = var.enable_secrets ? "acme-web-config" : ""
   })]
 
