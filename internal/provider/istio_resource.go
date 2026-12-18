@@ -23,7 +23,8 @@ import (
 )
 
 const (
-	defaultIstioRepository  = "https://istio-release.storage.googleapis.com/charts"
+	defaultIstioRepository  = "https://blob.istio.io/istio-release/charts"
+	defaultIstioHub         = "docker.io/istio"
 	defaultIstioNamespace   = "istio-system"
 	defaultGatewayName      = "istio-ingressgateway"
 	defaultGatewayService   = "NodePort"
@@ -118,7 +119,7 @@ func (r *istioResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 				Optional:            true,
 			},
 			"istiod_values": schema.ListAttribute{
-				MarkdownDescription: "YAML documents for the `istiod` chart, merged in order, such as `meshConfig` or `pilot.resources`.",
+				MarkdownDescription: "YAML documents for the `istiod` chart, merged in order, such as `meshConfig` or `pilot.resources`. Images come from `docker.io/istio` unless you set `global.hub`.",
 				ElementType:         types.StringType,
 				Optional:            true,
 			},
@@ -294,9 +295,14 @@ func mergeWithDefaults(ctx context.Context, defaults map[string]any, overrides t
 	return values, diags
 }
 
-// istioComponents returns the charts to install, in install order.
+// istioComponents returns the charts to install, in install order. It sets the
+// image hub, because charts before Istio 1.31 point to registries that Istio
+// shut down on 2026-12-16.
 func istioComponents(ctx context.Context, m istioModel) ([]istioComponent, diag.Diagnostics) {
-	namespaced := map[string]any{"global": map[string]any{"istioNamespace": m.Namespace.ValueString()}}
+	namespaced := map[string]any{"global": map[string]any{
+		"hub":            defaultIstioHub,
+		"istioNamespace": m.Namespace.ValueString(),
+	}}
 
 	base, diags := mergeWithDefaults(ctx, namespaced, m.BaseValues)
 	istiod, d := mergeWithDefaults(ctx, namespaced, m.IstiodValues)
