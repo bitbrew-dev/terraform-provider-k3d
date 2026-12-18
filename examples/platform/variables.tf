@@ -94,6 +94,15 @@ variable "guestbook_revision" {
   default     = "8088f4c0d970abb09e250248cc97e35623447cb5"
 }
 
+variable "acme_web_image" {
+  description = "Image for acme-web from a registry, such as ghcr.io. Leave it out to build apps/acme-web locally."
+  type = object({
+    repository = string
+    tag        = string
+  })
+  default = null
+}
+
 variable "enable_secrets" {
   description = "Create the acme-web-config Secret from secret_values and load it into acme-web."
   type        = bool

@@ -7,7 +7,7 @@ A full platform built with this provider: a highly available cluster, Istio, Arg
 | Cluster | 3 servers, 2 agents, host ports, and a storage volume |
 | Istio | Installed with Helm charts, with a gateway and a route to `acme-web` |
 | Network policies | Default deny for the `app` namespace, allowing the gateway and traffic inside the namespace |
-| `acme-web` | A chart from a local path, using `src_path`. It lives in [charts/acme-web](charts/acme-web) |
+| `acme-web` | An image built from [apps/acme-web](apps/acme-web) with `k3d_image`, deployed by a chart from a local path, [charts/acme-web](charts/acme-web) |
 | `guestbook` | An Argo CD application from a public repository, pinned to a commit |
 | `acme-web-config` | An optional write-only Secret, turned on with `enable_secrets` |
 
@@ -45,6 +45,15 @@ terraform output -raw kubeconfig > kubeconfig.yaml
 | `http://localhost:8081` | The Argo CD UI, which can take about 15 seconds to answer after the apply |
 
 Change the host ports with `http_port`, `https_port`, and `argocd_port`.
+
+## Choose the image source
+
+| Source | How |
+|---|---|
+| Build locally | The default. Edit [apps/acme-web](apps/acme-web), then run `terraform apply` again: the new tag redeploys the app. It needs the Docker CLI with buildx |
+| A registry, such as `ghcr.io` | Set `acme_web_image` to the repository and a pinned tag. Nothing is built, and the cluster pulls the image |
+
+A private registry also needs a pull secret. See "Your own apps" below.
 
 ## Secrets
 
