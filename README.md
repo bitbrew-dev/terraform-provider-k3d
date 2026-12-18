@@ -70,9 +70,40 @@ A cluster and everything inside it can share one apply. Providers that talk to t
 |---|---|---|
 | Cluster | `k3d_cluster`, `k3d_registry` | `k3d_cluster`, `k3d_registry`, `k3d_context` |
 | Kubernetes | `k3d_namespace`, `k3d_config_map`, `k3d_secret`, `k3d_job`, `k3d_manifest` | `k3d_namespace`, `k3d_config_map`, `k3d_secret` |
-| Platform | `k3d_helm_release`, `k3d_istio`, `k3d_argocd_application` | |
+| Apps and platform | `k3d_image`, `k3d_helm_release`, `k3d_istio`, `k3d_argocd_application` | |
 
 Full reference: [Terraform Registry docs](https://registry.terraform.io/providers/bitbrew-dev/k3d/latest/docs).
+
+## Deploying your app
+
+Use `k3d_helm_release` with `src_path` for the chart, and pick where the image comes from:
+
+| Image source | Use |
+|---|---|
+| Build it from a local folder | `k3d_image`. It loads the image into the cluster with no registry, and a code change redeploys the app on the next apply |
+| Pull it from a registry, such as `ghcr.io` | Pass the image and a pinned tag to the chart. A private one also needs a pull secret |
+
+```hcl
+resource "k3d_image" "app" {
+  cluster  = k3d_cluster.main.id
+  name     = "my-app"
+  src_path = abspath("${path.module}/../my-app")
+}
+
+resource "k3d_helm_release" "app" {
+  cluster   = k3d_cluster.main.id
+  namespace = k3d_namespace.app.name
+  name      = "my-app"
+  src_path  = abspath("${path.module}/../my-app/chart")
+
+  set = {
+    "image.repository" = k3d_image.app.name
+    "image.tag"        = k3d_image.app.tag
+  }
+}
+```
+
+The `image.repository` and `image.tag` names depend on the chart.
 
 ## Examples
 
