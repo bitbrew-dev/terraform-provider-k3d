@@ -130,6 +130,21 @@ func TestIstioComponents(t *testing.T) {
 		}
 	})
 
+	t.Run("image hub has a default that values override", func(t *testing.T) {
+		mirrored := base
+		mirrored.IstiodValues = list("global:\n  hub: registry.example.com/istio\n")
+		for want, m := range map[string]istioModel{defaultIstioHub: base, "registry.example.com/istio": mirrored} {
+			got, diags := istioComponents(ctx, m)
+			if diags.HasError() {
+				t.Fatal(diags)
+			}
+			global := got[1].Values["global"].(map[string]any)
+			if global["hub"] != want || global["istioNamespace"] != "mesh" {
+				t.Errorf("global = %v, want hub %s", global, want)
+			}
+		}
+	})
+
 	t.Run("invalid values", func(t *testing.T) {
 		m := base
 		m.IstiodValues = list("a: [")
