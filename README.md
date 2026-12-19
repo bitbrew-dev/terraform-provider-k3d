@@ -120,20 +120,26 @@ The `image.repository` and `image.tag` names depend on the chart.
 
 ## Development
 
+Tools and commands are managed with [mise](https://mise.jdx.dev). Install the pinned tools once, then list the commands with `mise tasks`:
+
+```bash
+mise install
+```
+
 | Command | What it does |
 |---|---|
-| `make test` | Unit tests with the race detector |
-| `make testacc` | Acceptance tests against real clusters on local Docker. Takes about 30 minutes and needs internet access |
-| `make validate-examples` | Validates the examples against a build of this checkout |
-| `make docs` | Regenerates [docs](docs) from the schemas and `examples/` |
-| `make release-check` | Validates the GoReleaser config and builds unsigned release archives into `dist/` |
+| `mise run test` | Unit tests with the race detector |
+| `mise run testacc` | Acceptance tests against real clusters on local Docker. Takes about 30 minutes and needs internet access |
+| `mise run validate-examples` | Validates the examples against a build of this checkout |
+| `mise run docs` | Regenerates [docs](docs) from the schemas and `examples/` |
+| `mise run release-check` | Validates the GoReleaser config and builds unsigned release archives into `dist/` |
 
 ### Testing a local build
 
 Build the provider and point Terraform at it:
 
 ```bash
-make build
+mise run build
 ```
 
 ```hcl

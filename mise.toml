@@ -1,2 +1,42 @@
 [tools]
 go = "1.27.3"
+goreleaser = "2.20.0"
+kubectl = "1.38.0"
+terraform = "1.17.3"
+"go:github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs" = "0.25.0"
+
+[tasks.build]
+description = "Build the provider into dist/"
+run = "go build -o dist/terraform-provider-k3d ."
+
+[tasks.test]
+description = "Run unit tests with the race detector"
+run = "go test -race ./..."
+
+[tasks.testacc]
+description = "Run acceptance tests against real clusters on local Docker"
+env = { TF_ACC = "1" }
+run = "go test -count=1 -timeout 60m ./..."
+
+[tasks.vet]
+description = "Run go vet"
+run = "go vet ./..."
+
+[tasks.tidy]
+description = "Tidy go.mod and go.sum"
+run = "go mod tidy"
+
+[tasks.validate-examples]
+description = "Validate the examples against a build of this checkout"
+run = "./scripts/validate-examples.sh"
+
+[tasks.docs]
+description = "Regenerate docs/ from the schemas and examples"
+run = "tfplugindocs generate --provider-name k3d --rendered-provider-name k3d"
+
+[tasks.release-check]
+description = "Validate the GoReleaser config and build unsigned archives into dist/"
+run = [
+  "goreleaser check",
+  "goreleaser release --snapshot --clean --skip=sign",
+]
