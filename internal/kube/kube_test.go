@@ -228,13 +228,20 @@ users:
 	}
 
 	for name, bad := range map[string]string{
-		"invalid":            "not: [yaml",
+		"empty":              " \n",
+		"a path":             "/do-not-print-me/config",
+		"invalid":            "do-not-print-me: [yaml",
+		"unknown alias":      "apiVersion: v1\nkind: Config\ncurrent-context: *do-not-print-me\n",
 		"no current context": "apiVersion: v1\nkind: Config\n",
 		"missing cluster":    strings.ReplaceAll(kubeconfig, "cluster: k3d-demo", "cluster: other"),
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := CurrentContext(bad); err == nil {
-				t.Error("expected an error")
+			_, err := CurrentContext(bad)
+			if err == nil {
+				t.Fatal("expected an error")
+			}
+			if strings.Contains(err.Error(), "do-not-print-me") {
+				t.Errorf("the error shows the kubeconfig: %v", err)
 			}
 		})
 	}
