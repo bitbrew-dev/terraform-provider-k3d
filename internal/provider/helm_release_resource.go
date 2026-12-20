@@ -41,6 +41,7 @@ type helmReleaseModel struct {
 	PlainHTTP            types.Bool   `tfsdk:"plain_http"`
 	SrcPath              types.String `tfsdk:"src_path"`
 	ExpectedChartDigest  types.String `tfsdk:"expected_chart_digest"`
+	InstallOnce          types.Bool   `tfsdk:"install_once"`
 	Values               types.List   `tfsdk:"values"`
 	Set                  types.Map    `tfsdk:"set"`
 	ValuesWO             types.List   `tfsdk:"values_wo"`
@@ -81,6 +82,7 @@ func (r *helmReleaseResource) Schema(_ context.Context, _ resource.SchemaRequest
 		MarkdownDescription: "A Helm release. Set exactly one of `src_path` for a local chart folder, or `chart` for a chart from a repository or `oci://` registry, which also needs `chart_version`. " +
 			"Every apply that changes something upgrades the release, and its values always match the configuration exactly. " +
 			"Changes made outside Terraform, such as a manual `helm upgrade` or `helm rollback`, show up as a new revision, and the next apply restores the configuration. " +
+			"To let a CLI or CI own the upgrades instead, set `install_once`: `ignore_changes` is not enough, because it does not stop that restore. " +
 			"Helm waits for resources before it runs `post-install` hooks, so `wait` hangs if those resources need the hook to become ready: use a regular Job or an init container. " +
 			"Creating a release that already exists fails: import it instead, with `<cluster>/<namespace>/<name>`, or with `/<namespace>/<name>` to use the provider's `kubeconfig`. Private `oci://` charts use credentials from `helm registry login`.",
 		Attributes: map[string]schema.Attribute{
@@ -108,8 +110,17 @@ func (r *helmReleaseResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Optional: true,
 			},
 			"expected_chart_digest": schema.StringAttribute{
-				MarkdownDescription: "Fail the plan unless the local chart has this `chart_digest`, which pins it to known content.",
+				MarkdownDescription: "Fail the plan unless the local chart has this `chart_digest`, which pins it to known content. With `install_once`, only checked when installing.",
 				Optional:            true,
+			},
+			"install_once": schema.BoolAttribute{
+				MarkdownDescription: "Install the release if it is missing, and never upgrade it afterwards, so that a CLI or CI can own its upgrades. Defaults to `false`. " +
+					"Once installed, changed arguments are only recorded in state, the chart is not read, and the configuration can drift from what runs. The read-only attributes still show the live release. " +
+					"Importing a release only records the configuration. A release that is gone is installed again, and destroying still uninstalls it. " +
+					"After a failed first install, the next apply replaces the release, so run `terraform untaint` first if another tool repaired it. " +
+					"Turning it off hands upgrades back to Terraform: the next apply upgrades the release to the configuration. " +
+					"Do not combine it with `ignore_changes = all`, which can hide `install_once` itself.",
+				Optional: true,
 			},
 			"values": schema.ListAttribute{
 				MarkdownDescription: "YAML documents, merged in order with later ones winning.",
@@ -153,7 +164,7 @@ func (r *helmReleaseResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Default:             stringdefault.StaticString(defaultReleaseTimeout),
 				Validators:          []validator.String{duration()},
 			},
-			"chart_digest": computed("Digest of a local chart, null for remote charts. Computed during plan, so an edited chart shows as a change."),
+			"chart_digest": computed("Digest of a local chart, null for remote charts. Computed during plan, so an edited chart shows as a change. With `install_once`, it stays the digest Terraform last deployed, and is null for an imported release."),
 			"revision": schema.Int64Attribute{
 				MarkdownDescription: "Current revision of the release.",
 				Computed:            true,
@@ -216,7 +227,8 @@ func validateChartSource(m helmReleaseModel) diag.Diagnostics {
 
 // ModifyPlan needs only the local filesystem. It computes the digest of a local
 // chart, so an edited chart plans as an upgrade, and turns a release changed
-// outside Terraform into an upgrade that restores the configuration.
+// outside Terraform into an upgrade that restores the configuration. With
+// install_once it does neither to an installed release, and never reads the chart.
 func (r *helmReleaseResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.Plan.Raw.IsNull() {
 		return
@@ -227,6 +239,25 @@ func (r *helmReleaseResource) ModifyPlan(ctx context.Context, req resource.Modif
 		return
 	}
 
+	installed := !req.State.Raw.IsNull()
+	var state helmReleaseModel
+	if installed {
+		resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	}
+	if installed && plan.InstallOnce.IsUnknown() {
+		resp.Diagnostics.AddAttributeError(path.Root("install_once"), "Unknown install_once",
+			"install_once must be known during plan, because it decides whether Terraform upgrades the release. Set it to a value that does not depend on something not applied yet.")
+		return
+	}
+	if installed && plan.InstallOnce.ValueBool() {
+		keepInstalled(&plan, state)
+		resp.Diagnostics.Append(resp.Plan.Set(ctx, plan)...)
+		return
+	}
+
 	digest, diags := planChartDigest(plan)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
@@ -234,11 +265,9 @@ func (r *helmReleaseResource) ModifyPlan(ctx context.Context, req resource.Modif
 	}
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("chart_digest"), digest)...)
 
-	if req.State.Raw.IsNull() {
+	if !installed {
 		return
 	}
-	var state helmReleaseModel
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	applied, d := req.Private.GetKey(ctx, appliedRevisionKey)
 	resp.Diagnostics.Append(d...)
 	if resp.Diagnostics.HasError() {
@@ -252,6 +281,17 @@ func (r *helmReleaseResource) ModifyPlan(ctx context.Context, req resource.Modif
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("status"), types.StringUnknown())...)
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("deployed_chart_version"), types.StringUnknown())...)
 	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("app_version"), types.StringUnknown())...)
+}
+
+// keepInstalled plans every read-only attribute as it is in state, because an
+// install_once release is never upgraded.
+func keepInstalled(plan *helmReleaseModel, state helmReleaseModel) {
+	plan.ID = state.ID
+	plan.ChartDigest = state.ChartDigest
+	plan.Revision = state.Revision
+	plan.Status = state.Status
+	plan.DeployedChartVersion = state.DeployedChartVersion
+	plan.AppVersion = state.AppVersion
 }
 
 // releaseDrifted reports a release that is not what Terraform last applied. An
