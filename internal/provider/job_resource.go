@@ -69,7 +69,7 @@ func (r *jobResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 		MarkdownDescription: "A Kubernetes Job with one container. Jobs are immutable, so any change except `wait` and `timeout` replaces and re-runs it. " +
 			"A failed job is tainted and replaced by the next apply. For volumes or several containers, use `k3d_manifest`. Do not use this for a Helm chart's hook jobs. " +
 			"In a namespace with Istio injection the sidecar keeps the job running forever, so set `pod_annotations = { \"sidecar.istio.io/inject\" = \"false\" }`. " +
-			"Import with `<cluster>/<namespace>/<name>`.",
+			"Import with `<cluster>/<namespace>/<name>`, or with `/<namespace>/<name>` to use the provider's `kubeconfig`.",
 		Attributes: map[string]schema.Attribute{
 			"id":              computedString("`<cluster>/<namespace>/<name>`.", false),
 			"cluster":         clusterAttribute(),

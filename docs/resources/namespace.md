@@ -3,12 +3,12 @@
 page_title: "k3d_namespace Resource - k3d"
 subcategory: ""
 description: |-
-  A Kubernetes namespace. Creating one that already exists fails: import it instead. If a Helm chart also creates this namespace, let only one of them own it. Import with <cluster>/<name>.
+  A Kubernetes namespace. Creating one that already exists fails: import it instead. If a Helm chart also creates this namespace, let only one of them own it. Import with <cluster>/<name>, or with /<name> to use the provider's kubeconfig.
 ---
 
 # k3d_namespace (Resource)
 
-A Kubernetes namespace. Creating one that already exists fails: import it instead. If a Helm chart also creates this namespace, let only one of them own it. Import with `<cluster>/<name>`.
+A Kubernetes namespace. Creating one that already exists fails: import it instead. If a Helm chart also creates this namespace, let only one of them own it. Import with `<cluster>/<name>`, or with `/<name>` to use the provider's `kubeconfig`.
 
 ## Example Usage
 
@@ -49,4 +49,6 @@ The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/c
 
 ```shell
 terraform import k3d_namespace.app demo/app
+
+terraform import k3d_namespace.app /app
 ```

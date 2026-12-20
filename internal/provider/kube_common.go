@@ -10,11 +10,13 @@ import (
 
 	"github.com/bitbrew-dev/terraform-provider-k3d/internal/kube"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 )
@@ -23,6 +25,7 @@ const (
 	defaultNamespace   = "default"
 	defaultWaitTimeout = "5m"
 	deleteTimeout      = 5 * time.Minute
+	importClusterHint  = ", with <cluster> left empty to use the provider's kubeconfig"
 )
 
 func clusterAttribute() schema.StringAttribute {
@@ -129,18 +132,29 @@ func trackedMap(ctx context.Context, prior types.Map, live map[string]string) (t
 	return out, diags
 }
 
-// objectID builds an ID that also works as the import ID.
+// objectID builds an ID that also works as the import ID. Without a cluster it
+// starts with a slash.
 func objectID(cluster types.String, parts ...string) string {
 	return strings.Join(append([]string{cluster.ValueString()}, parts...), "/")
 }
 
-// splitImportID splits an import ID into exactly want parts.
+// splitImportID splits an import ID into exactly want parts. Only the first part,
+// the cluster, can be empty.
 func splitImportID(id string, format string, want int) ([]string, error) {
 	parts := strings.Split(id, "/")
-	if len(parts) != want || slices.Contains(parts, "") {
-		return nil, fmt.Errorf("invalid import ID %q: want %s", id, format)
+	if len(parts) != want || slices.Contains(parts[1:], "") {
+		return nil, fmt.Errorf("invalid import ID %q: want %s%s", id, format, importClusterHint)
 	}
 	return parts, nil
+}
+
+// setImportedCluster leaves cluster null when the import ID has none, so that the
+// object uses the provider's kubeconfig.
+func setImportedCluster(ctx context.Context, state *tfsdk.State, cluster string) diag.Diagnostics {
+	if cluster == "" {
+		return nil
+	}
+	return state.SetAttribute(ctx, path.Root("cluster"), cluster)
 }
 
 func parseTimeout(value types.String, fallback string) (time.Duration, error) {

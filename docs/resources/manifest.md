@@ -3,12 +3,12 @@
 page_title: "k3d_manifest Resource - k3d"
 subcategory: ""
 description: |-
-  Any single Kubernetes object, built in or custom, applied with server-side apply. The content is not checked against the cluster during plan, so a custom resource can share an apply with its CRD, and a mistake in it fails at apply. Refresh only checks that the object exists, so changes made to its contents outside Terraform are not detected. Changing the kind, name, or namespace replaces the object. Creating one that already exists fails: import it instead. For multiple objects, use for_each. Import with <cluster>|<apiVersion>|<kind>|<namespace>|<name>, leaving the namespace empty for cluster-scoped objects.
+  Any single Kubernetes object, built in or custom, applied with server-side apply. The content is not checked against the cluster during plan, so a custom resource can share an apply with its CRD, and a mistake in it fails at apply. Refresh only checks that the object exists, so changes made to its contents outside Terraform are not detected. Changing the kind, name, or namespace replaces the object. Creating one that already exists fails: import it instead. For multiple objects, use for_each. Import with <cluster>|<apiVersion>|<kind>|<namespace>|<name>, leaving the namespace empty for cluster-scoped objects, and the cluster empty to use the provider's kubeconfig.
 ---
 
 # k3d_manifest (Resource)
 
-Any single Kubernetes object, built in or custom, applied with server-side apply. The content is not checked against the cluster during plan, so a custom resource can share an apply with its CRD, and a mistake in it fails at apply. Refresh only checks that the object exists, so changes made to its contents outside Terraform are not detected. Changing the kind, name, or namespace replaces the object. Creating one that already exists fails: import it instead. For multiple objects, use `for_each`. Import with `<cluster>|<apiVersion>|<kind>|<namespace>|<name>`, leaving the namespace empty for cluster-scoped objects.
+Any single Kubernetes object, built in or custom, applied with server-side apply. The content is not checked against the cluster during plan, so a custom resource can share an apply with its CRD, and a mistake in it fails at apply. Refresh only checks that the object exists, so changes made to its contents outside Terraform are not detected. Changing the kind, name, or namespace replaces the object. Creating one that already exists fails: import it instead. For multiple objects, use `for_each`. Import with `<cluster>|<apiVersion>|<kind>|<namespace>|<name>`, leaving the namespace empty for cluster-scoped objects, and the cluster empty to use the provider's `kubeconfig`.
 
 ## Example Usage
 
@@ -71,4 +71,6 @@ The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/c
 
 ```shell
 terraform import k3d_manifest.gateway 'demo|networking.istio.io/v1|Gateway|istio-system|default'
+
+terraform import k3d_manifest.gateway '|networking.istio.io/v1|Gateway|istio-system|default'
 ```

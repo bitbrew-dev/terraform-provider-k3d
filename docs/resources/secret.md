@@ -3,12 +3,12 @@
 page_title: "k3d_secret Resource - k3d"
 subcategory: ""
 description: |-
-  A Kubernetes Secret. Set data to keep values in Terraform state with change detection, or data_wo with data_wo_version to keep them out of state. Creating one that already exists fails: import it instead. For a pull secret, set type = "kubernetes.io/dockerconfigjson" and .dockerconfigjson = jsonencode({ auths = { ... } }). Import with <cluster>/<namespace>/<name>.
+  A Kubernetes Secret. Set data to keep values in Terraform state with change detection, or data_wo with data_wo_version to keep them out of state. Creating one that already exists fails: import it instead. For a pull secret, set type = "kubernetes.io/dockerconfigjson" and .dockerconfigjson = jsonencode({ auths = { ... } }). Import with <cluster>/<namespace>/<name>, or with /<namespace>/<name> to use the provider's kubeconfig.
 ---
 
 # k3d_secret (Resource)
 
-A Kubernetes Secret. Set `data` to keep values in Terraform state with change detection, or `data_wo` with `data_wo_version` to keep them out of state. Creating one that already exists fails: import it instead. For a pull secret, set `type = "kubernetes.io/dockerconfigjson"` and `.dockerconfigjson = jsonencode({ auths = { ... } })`. Import with `<cluster>/<namespace>/<name>`.
+A Kubernetes Secret. Set `data` to keep values in Terraform state with change detection, or `data_wo` with `data_wo_version` to keep them out of state. Creating one that already exists fails: import it instead. For a pull secret, set `type = "kubernetes.io/dockerconfigjson"` and `.dockerconfigjson = jsonencode({ auths = { ... } })`. Import with `<cluster>/<namespace>/<name>`, or with `/<namespace>/<name>` to use the provider's `kubeconfig`.
 
 ## Example Usage
 
@@ -80,4 +80,6 @@ The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/c
 
 ```shell
 terraform import k3d_secret.api demo/app/api
+
+terraform import k3d_secret.api /app/api
 ```

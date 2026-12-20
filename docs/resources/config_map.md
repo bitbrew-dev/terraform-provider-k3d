@@ -3,12 +3,12 @@
 page_title: "k3d_config_map Resource - k3d"
 subcategory: ""
 description: |-
-  A Kubernetes ConfigMap. Creating one that already exists fails: import it instead. Import with <cluster>/<namespace>/<name>.
+  A Kubernetes ConfigMap. Creating one that already exists fails: import it instead. Import with <cluster>/<namespace>/<name>, or with /<namespace>/<name> to use the provider's kubeconfig.
 ---
 
 # k3d_config_map (Resource)
 
-A Kubernetes ConfigMap. Creating one that already exists fails: import it instead. Import with `<cluster>/<namespace>/<name>`.
+A Kubernetes ConfigMap. Creating one that already exists fails: import it instead. Import with `<cluster>/<namespace>/<name>`, or with `/<namespace>/<name>` to use the provider's `kubeconfig`.
 
 ## Example Usage
 
@@ -52,4 +52,6 @@ The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/c
 
 ```shell
 terraform import k3d_config_map.settings demo/app/settings
+
+terraform import k3d_config_map.settings /app/settings
 ```

@@ -97,7 +97,7 @@ func (r *argoApplicationResource) Schema(_ context.Context, _ resource.SchemaReq
 		MarkdownDescription: "An Argo CD Application. Argo CD must be installed, usually with `k3d_helm_release`, and this resource should depend on it, so that it is deleted first: otherwise `cascade_delete` has no controller to finish it. " +
 			"Refresh only reads whether it exists and its status, because Argo CD rewrites the spec, so changes made to it outside Terraform are not detected. " +
 			"A private repository needs a `k3d_secret` with the label `argocd.argoproj.io/secret-type = \"repository\"`. " +
-			"Creating one that already exists fails: import it instead, with `<cluster>/<namespace>/<name>`.",
+			"Creating one that already exists fails: import it instead, with `<cluster>/<namespace>/<name>`, or with `/<namespace>/<name>` to use the provider's `kubeconfig`.",
 		Attributes: map[string]schema.Attribute{
 			"id":         computedString("`<cluster>/<namespace>/<name>`.", false),
 			"cluster":    clusterAttribute(),

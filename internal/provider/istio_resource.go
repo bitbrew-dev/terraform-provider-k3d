@@ -88,7 +88,7 @@ func (r *istioResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			"A component that is removed or changed outside Terraform is restored by the next apply. " +
 			"Destroying this resource leaves Istio's CRDs in the cluster, as the chart intends, and reinstalling reuses them. " +
 			"An install made with `istioctl` has no Helm releases, so it cannot be imported: set `take_ownership` to adopt its objects with a new install. " +
-			"Import a Helm install with `<cluster>/<namespace>`. If Traefik is enabled on the cluster, a `LoadBalancer` gateway conflicts with it on ports 80 and 443.",
+			"Import a Helm install with `<cluster>/<namespace>`, or with `/<namespace>` to use the provider's `kubeconfig`. If Traefik is enabled on the cluster, a `LoadBalancer` gateway conflicts with it on ports 80 and 443.",
 		Attributes: map[string]schema.Attribute{
 			"id":         computedString("`<cluster>/<namespace>`.", false),
 			"cluster":    clusterAttribute(),

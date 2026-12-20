@@ -70,7 +70,7 @@ func (r *manifestResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"The content is not checked against the cluster during plan, so a custom resource can share an apply with its CRD, and a mistake in it fails at apply. " +
 			"Refresh only checks that the object exists, so changes made to its contents outside Terraform are not detected. " +
 			"Changing the kind, name, or namespace replaces the object. Creating one that already exists fails: import it instead. " +
-			"For multiple objects, use `for_each`. Import with `<cluster>|<apiVersion>|<kind>|<namespace>|<name>`, leaving the namespace empty for cluster-scoped objects.",
+			"For multiple objects, use `for_each`. Import with `<cluster>|<apiVersion>|<kind>|<namespace>|<name>`, leaving the namespace empty for cluster-scoped objects, and the cluster empty to use the provider's `kubeconfig`.",
 		Attributes: map[string]schema.Attribute{
 			"id":         computedString("UID of the object.", false),
 			"cluster":    clusterAttribute(),
@@ -357,12 +357,12 @@ func (r *manifestResource) Delete(ctx context.Context, req resource.DeleteReques
 
 // ImportState imports with <cluster>|<apiVersion>|<kind>|<namespace>|<name>. The
 // separator is one that appears in neither names nor API versions such as
-// networking.istio.io/v1. The next apply replaces the manifest with your own.
+// networking.istio.io/v1. An empty cluster means the provider's kubeconfig. The next apply replaces the manifest with your own.
 func (r *manifestResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	parts := strings.Split(req.ID, manifestImportSeparator)
-	if len(parts) != 5 || parts[0] == "" || parts[1] == "" || parts[2] == "" || parts[4] == "" {
+	if len(parts) != 5 || parts[1] == "" || parts[2] == "" || parts[4] == "" {
 		resp.Diagnostics.AddError("Invalid import ID",
-			fmt.Sprintf("invalid import ID %q: want <cluster>|<apiVersion>|<kind>|<namespace>|<name>", req.ID))
+			fmt.Sprintf("invalid import ID %q: want <cluster>|<apiVersion>|<kind>|<namespace>|<name>%s", req.ID, importClusterHint))
 		return
 	}
 
@@ -378,7 +378,7 @@ func (r *manifestResource) ImportState(ctx context.Context, req resource.ImportS
 		namespace = types.StringValue(parts[3])
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), req.ID)...)
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("cluster"), parts[0])...)
+	resp.Diagnostics.Append(setImportedCluster(ctx, &resp.State, parts[0])...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("manifest"), string(encoded))...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("api_version"), parts[1])...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("kind"), parts[2])...)

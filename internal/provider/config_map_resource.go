@@ -46,7 +46,7 @@ func (r *configMapResource) Metadata(_ context.Context, req resource.MetadataReq
 
 func (r *configMapResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "A Kubernetes ConfigMap. Creating one that already exists fails: import it instead. Import with `<cluster>/<namespace>/<name>`.",
+		MarkdownDescription: "A Kubernetes ConfigMap. Creating one that already exists fails: import it instead. Import with `<cluster>/<namespace>/<name>`, or with `/<namespace>/<name>` to use the provider's `kubeconfig`.",
 		Attributes: map[string]schema.Attribute{
 			"id":          computedString("`<cluster>/<namespace>/<name>`.", false),
 			"cluster":     clusterAttribute(),
@@ -230,7 +230,7 @@ func importNamespaced(ctx context.Context, req resource.ImportStateRequest, resp
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), req.ID)...)
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("cluster"), parts[0])...)
+	resp.Diagnostics.Append(setImportedCluster(ctx, &resp.State, parts[0])...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("namespace"), parts[1])...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), parts[2])...)
 }

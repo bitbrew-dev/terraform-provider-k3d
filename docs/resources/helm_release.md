@@ -3,12 +3,12 @@
 page_title: "k3d_helm_release Resource - k3d"
 subcategory: ""
 description: |-
-  A Helm release. Set exactly one of src_path for a local chart folder, or chart for a chart from a repository or oci:// registry, which also needs chart_version. Every apply that changes something upgrades the release, and its values always match the configuration exactly. Changes made outside Terraform, such as a manual helm upgrade or helm rollback, show up as a new revision, and the next apply restores the configuration. Helm waits for resources before it runs post-install hooks, so wait hangs if those resources need the hook to become ready: use a regular Job or an init container. Creating a release that already exists fails: import it instead, with <cluster>/<namespace>/<name>. Private oci:// charts use credentials from helm registry login.
+  A Helm release. Set exactly one of src_path for a local chart folder, or chart for a chart from a repository or oci:// registry, which also needs chart_version. Every apply that changes something upgrades the release, and its values always match the configuration exactly. Changes made outside Terraform, such as a manual helm upgrade or helm rollback, show up as a new revision, and the next apply restores the configuration. Helm waits for resources before it runs post-install hooks, so wait hangs if those resources need the hook to become ready: use a regular Job or an init container. Creating a release that already exists fails: import it instead, with <cluster>/<namespace>/<name>, or with /<namespace>/<name> to use the provider's kubeconfig. Private oci:// charts use credentials from helm registry login.
 ---
 
 # k3d_helm_release (Resource)
 
-A Helm release. Set exactly one of `src_path` for a local chart folder, or `chart` for a chart from a repository or `oci://` registry, which also needs `chart_version`. Every apply that changes something upgrades the release, and its values always match the configuration exactly. Changes made outside Terraform, such as a manual `helm upgrade` or `helm rollback`, show up as a new revision, and the next apply restores the configuration. Helm waits for resources before it runs `post-install` hooks, so `wait` hangs if those resources need the hook to become ready: use a regular Job or an init container. Creating a release that already exists fails: import it instead, with `<cluster>/<namespace>/<name>`. Private `oci://` charts use credentials from `helm registry login`.
+A Helm release. Set exactly one of `src_path` for a local chart folder, or `chart` for a chart from a repository or `oci://` registry, which also needs `chart_version`. Every apply that changes something upgrades the release, and its values always match the configuration exactly. Changes made outside Terraform, such as a manual `helm upgrade` or `helm rollback`, show up as a new revision, and the next apply restores the configuration. Helm waits for resources before it runs `post-install` hooks, so `wait` hangs if those resources need the hook to become ready: use a regular Job or an init container. Creating a release that already exists fails: import it instead, with `<cluster>/<namespace>/<name>`, or with `/<namespace>/<name>` to use the provider's `kubeconfig`. Private `oci://` charts use credentials from `helm registry login`.
 
 ## Example Usage
 
@@ -92,4 +92,6 @@ The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/c
 
 ```shell
 terraform import k3d_helm_release.podinfo demo/app/podinfo
+
+terraform import k3d_helm_release.podinfo /app/podinfo
 ```
