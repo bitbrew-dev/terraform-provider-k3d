@@ -192,12 +192,17 @@ func (r *helmReleaseResource) Read(ctx context.Context, req resource.ReadRequest
 }
 
 // Update upgrades the release. On failure it leaves state as it was, so the
-// release's failed status plans another upgrade.
+// release's failed status plans another upgrade. With install_once it only records
+// the plan, and never connects to the cluster.
 func (r *helmReleaseResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan, config helmReleaseModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {
+		return
+	}
+	if plan.InstallOnce.ValueBool() {
+		resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
 		return
 	}
 
@@ -251,7 +256,8 @@ func (r *helmReleaseResource) Delete(ctx context.Context, req resource.DeleteReq
 }
 
 // ImportState imports with <cluster>/<namespace>/<name>. The next apply upgrades
-// the release to match the configuration, without replacing it.
+// the release to match the configuration, without replacing it. With install_once
+// it only records the configuration.
 func (r *helmReleaseResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	importNamespaced(ctx, req, resp)
 }
