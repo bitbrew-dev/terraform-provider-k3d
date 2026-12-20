@@ -33,3 +33,4 @@ provider "k3d" {
 ### Optional
 
 - `docker_host` (String) Docker endpoint, using `unix://`, `tcp://`, or `ssh://`. Falls back to the `DOCKER_HOST` environment variable, then the Docker client default.
+- `kubeconfig` (String, Sensitive) Kubeconfig contents, not a path, for resources and data sources that set neither `cluster` nor `kubeconfig`. They then need no Docker access, so this is the way to manage and import objects in a cluster on another machine. Falls back to the `K3D_KUBECONFIG` environment variable. It is not stored in Terraform state, and it accepts an ephemeral variable. Pointing it at a different cluster makes Terraform plan to create every object there.
