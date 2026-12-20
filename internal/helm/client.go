@@ -66,6 +66,11 @@ func New(kubeconfig, namespace string) (*Client, error) {
 	if err := cfg.Init(getter, namespace, storageDriver); err != nil {
 		return nil, fmt.Errorf("initialize helm: %w", err)
 	}
+	client, ok := cfg.KubeClient.(*kube.Client)
+	if !ok {
+		return nil, fmt.Errorf("initialize helm: unexpected Kubernetes client %T", cfg.KubeClient)
+	}
+	cfg.KubeClient = ownershipClient{client}
 	return &Client{cfg: cfg}, nil
 }
 

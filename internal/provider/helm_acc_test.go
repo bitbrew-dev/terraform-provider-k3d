@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"helm.sh/helm/v4/pkg/kube"
 )
 
 // testAccChart writes a chart with a ConfigMap showing its values, a Deployment
@@ -284,6 +285,78 @@ func TestAccHelmRelease_importAdoptsWithoutReplacing(t *testing.T) {
 				resource.TestCheckResourceAttr(address, "revision", "2"),
 				testAccExpectKubectl(t, cluster, uid, "get", "configmap", name, "-n", "default", "-o", "jsonpath={.metadata.uid}"),
 			),
+		},
+	))
+}
+
+// TestAccHelmRelease_takesOverOlderVersions upgrades a release whose fields belong
+// to the names older provider binaries used. A field removed from the chart must go
+// too, and a field another controller owns must still conflict.
+func TestAccHelmRelease_takesOverOlderVersions(t *testing.T) {
+	cluster := testAccSharedCluster(t)
+	name := testAccObjectName()
+	chartPath := t.TempDir()
+	testAccWriteFile(t, chartPath, "Chart.yaml", "apiVersion: v2\nname: demo\nversion: 1.0.0\n")
+	testAccWriteFile(t, chartPath, "templates/configmap.yaml", `
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}
+data: {{ .Values.data | toYaml | nindent 2 }}
+`)
+	crd := func(label string) {
+		testAccWriteFile(t, chartPath, "crds/crd.yaml", fmt.Sprintf(`
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: things.%[1]s.example.com
+  labels: { version: %[2]s }
+spec:
+  group: %[1]s.example.com
+  scope: Namespaced
+  names: { kind: Thing, plural: things, singular: thing }
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema: { openAPIV3Schema: { type: object } }
+`, name, label))
+	}
+	crd("old")
+
+	current := kube.ManagedFieldsManager
+	t.Cleanup(func() { kube.ManagedFieldsManager = current })
+	kube.ManagedFieldsManager = "terraform-provider-k3d_v1.1.0"
+	testAccInstallOutside(t, cluster, chartPath, name, map[string]any{"data": map[string]any{"message": "old", "removed": "x"}})
+	kube.ManagedFieldsManager = current
+
+	crd("new")
+	testAccInstallOutside(t, cluster, chartPath, name+"-2", map[string]any{"data": map[string]any{"message": "second"}})
+	t.Cleanup(func() {
+		if err := testAccHelmClient(t, cluster).Uninstall(name+"-2", true, time.Minute); err != nil {
+			t.Error(err)
+		}
+	})
+
+	config := func(message string) string {
+		return testAccLocalRelease(cluster, name, chartPath, fmt.Sprintf("values = [yamlencode({ data = { message = %q } })]", message))
+	}
+	adopt := fmt.Sprintf("import {\n  to = k3d_helm_release.test\n  id = \"%s/default/%s\"\n}\n", cluster, name)
+
+	resource.Test(t, testAccCaseFor(
+		resource.TestStep{
+			Config: config("new") + adopt,
+			Check: testAccExpectKubectl(t, cluster, `{"message":"new"} helm`,
+				"get", "configmap", name, "-n", "default", "--show-managed-fields", "-o", "jsonpath={.data} {.metadata.managedFields[*].manager}"),
+		},
+		resource.TestStep{
+			PreConfig: func() {
+				path := filepath.Join(t.TempDir(), "theirs.yaml")
+				testAccWriteFile(t, filepath.Dir(path), "theirs.yaml", "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: "+name+"\ndata:\n  message: theirs\n")
+				testAccKubectl(t, cluster, "apply", "--server-side", "--force-conflicts", "--field-manager=other-controller", "-n", "default", "-f", path)
+			},
+			Config:      config("newer"),
+			ExpectError: regexp.MustCompile(`other-controller`),
 		},
 	))
 }
