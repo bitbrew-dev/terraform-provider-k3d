@@ -105,6 +105,56 @@ resource "k3d_helm_release" "app" {
 
 The `image.repository` and `image.tag` names depend on the chart.
 
+## Managing a remote cluster by kubeconfig
+
+Set `kubeconfig` on the provider to manage a cluster that Docker on this machine cannot see. Leave `cluster` and `kubeconfig` off the resources, and they use the provider's:
+
+```hcl
+variable "kubeconfig" {
+  type      = string
+  sensitive = true
+  ephemeral = true
+}
+
+provider "k3d" {
+  kubeconfig = var.kubeconfig
+}
+
+import {
+  to = k3d_namespace.app
+  id = "/app"
+}
+
+resource "k3d_namespace" "app" {
+  name = "app"
+}
+```
+
+The value is the contents of a kubeconfig file, not its path. You can also leave it out of the configuration and set `K3D_KUBECONFIG`:
+
+```bash
+export K3D_KUBECONFIG="$(cat kubeconfig.yaml)"
+```
+
+**Which connection is used**, first match wins:
+
+| Order | Setting | Stored in state |
+|---|---|---|
+| 1 | `cluster` on the resource | Yes, only the name |
+| 2 | `kubeconfig` on the resource | Yes, with its credentials |
+| 3 | `kubeconfig` on the provider, then `K3D_KUBECONFIG` | No |
+
+**Import IDs** start with an empty cluster, such as `/app` for a namespace or `/app/settings` for a config map in it. For `k3d_manifest`, start with `|`. An import fails if the object does not exist. Review the plan before applying: most resources show an update the first time, because Terraform adopts your configuration, but none should be replaced.
+
+**Check which cluster you point at:**
+
+- Nothing ties the state to a cluster. With another cluster's kubeconfig, refresh drops the objects it cannot find and the plan creates them there. Objects that have the same name there are changed.
+- `data "k3d_context"` with no arguments shows the `name` and `host` in use.
+- Keep one state per cluster, or one provider `alias` per cluster.
+- Removing `cluster` from a resource that already has it replaces the object. To switch without that, remove it from state and import it again.
+
+`k3d_cluster`, `k3d_registry`, and `k3d_image` still need Docker.
+
 ## Examples
 
 - [examples/minimal](examples/minimal): a small cluster and an app, using public images only. Tested on every acceptance run.
