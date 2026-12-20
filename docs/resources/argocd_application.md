@@ -3,12 +3,12 @@
 page_title: "k3d_argocd_application Resource - k3d"
 subcategory: ""
 description: |-
-  An Argo CD Application. Argo CD must be installed, usually with k3d_helm_release, and this resource should depend on it, so that it is deleted first: otherwise cascade_delete has no controller to finish it. Refresh only reads whether it exists and its status, because Argo CD rewrites the spec, so changes made to it outside Terraform are not detected. A private repository needs a k3d_secret with the label argocd.argoproj.io/secret-type = "repository". Creating one that already exists fails: import it instead, with <cluster>/<namespace>/<name>.
+  An Argo CD Application. Argo CD must be installed, usually with k3d_helm_release, and this resource should depend on it, so that it is deleted first: otherwise cascade_delete has no controller to finish it. Refresh only reads whether it exists and its status, because Argo CD rewrites the spec, so changes made to it outside Terraform are not detected. A private repository needs a k3d_secret with the label argocd.argoproj.io/secret-type = "repository". Creating one that already exists fails: import it instead, with <cluster>/<namespace>/<name>, or with /<namespace>/<name> to use the provider's kubeconfig.
 ---
 
 # k3d_argocd_application (Resource)
 
-An Argo CD Application. Argo CD must be installed, usually with `k3d_helm_release`, and this resource should depend on it, so that it is deleted first: otherwise `cascade_delete` has no controller to finish it. Refresh only reads whether it exists and its status, because Argo CD rewrites the spec, so changes made to it outside Terraform are not detected. A private repository needs a `k3d_secret` with the label `argocd.argoproj.io/secret-type = "repository"`. Creating one that already exists fails: import it instead, with `<cluster>/<namespace>/<name>`.
+An Argo CD Application. Argo CD must be installed, usually with `k3d_helm_release`, and this resource should depend on it, so that it is deleted first: otherwise `cascade_delete` has no controller to finish it. Refresh only reads whether it exists and its status, because Argo CD rewrites the spec, so changes made to it outside Terraform are not detected. A private repository needs a `k3d_secret` with the label `argocd.argoproj.io/secret-type = "repository"`. Creating one that already exists fails: import it instead, with `<cluster>/<namespace>/<name>`, or with `/<namespace>/<name>` to use the provider's `kubeconfig`.
 
 ## Example Usage
 
@@ -112,4 +112,6 @@ The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/c
 
 ```shell
 terraform import k3d_argocd_application.guestbook demo/argocd/guestbook
+
+terraform import k3d_argocd_application.guestbook /argocd/guestbook
 ```

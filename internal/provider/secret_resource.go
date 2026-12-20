@@ -70,7 +70,7 @@ func (r *secretResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 		MarkdownDescription: "A Kubernetes Secret. Set `data` to keep values in Terraform state with change detection, " +
 			"or `data_wo` with `data_wo_version` to keep them out of state. Creating one that already exists fails: import it instead. " +
 			"For a pull secret, set `type = \"kubernetes.io/dockerconfigjson\"` and `.dockerconfigjson = jsonencode({ auths = { ... } })`. " +
-			"Import with `<cluster>/<namespace>/<name>`.",
+			"Import with `<cluster>/<namespace>/<name>`, or with `/<namespace>/<name>` to use the provider's `kubeconfig`.",
 		Attributes: map[string]schema.Attribute{
 			"id":          computedString("`<cluster>/<namespace>/<name>`.", false),
 			"cluster":     clusterAttribute(),

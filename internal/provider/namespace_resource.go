@@ -44,7 +44,7 @@ func (r *namespaceResource) Metadata(_ context.Context, req resource.MetadataReq
 func (r *namespaceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "A Kubernetes namespace. Creating one that already exists fails: import it instead. " +
-			"If a Helm chart also creates this namespace, let only one of them own it. Import with `<cluster>/<name>`.",
+			"If a Helm chart also creates this namespace, let only one of them own it. Import with `<cluster>/<name>`, or with `/<name>` to use the provider's `kubeconfig`.",
 		Attributes: map[string]schema.Attribute{
 			"id":          computedString("`<cluster>/<name>`.", false),
 			"cluster":     clusterAttribute(),
@@ -188,6 +188,6 @@ func (r *namespaceResource) ImportState(ctx context.Context, req resource.Import
 		return
 	}
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), req.ID)...)
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("cluster"), parts[0])...)
+	resp.Diagnostics.Append(setImportedCluster(ctx, &resp.State, parts[0])...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), parts[1])...)
 }

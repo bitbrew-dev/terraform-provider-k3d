@@ -61,7 +61,10 @@ func TestSplitImportID(t *testing.T) {
 		{id: "c/n/a", want: []string{"c", "n", "a"}},
 		{id: "c/a", wantErr: true},
 		{id: "c/n/a/x", wantErr: true},
+		{id: "/n/a", want: []string{"", "n", "a"}},
 		{id: "c//a", wantErr: true},
+		{id: "c/n/", wantErr: true},
+		{id: "//a", wantErr: true},
 		{id: "", wantErr: true},
 	}
 	for _, tt := range tests {
@@ -267,6 +270,9 @@ func TestObjectID(t *testing.T) {
 	got := objectID(types.StringValue("c"), "n", "a")
 	if !strings.EqualFold(got, "c/n/a") {
 		t.Errorf("got %q", got)
+	}
+	if got := objectID(types.StringNull(), "n", "a"); got != "/n/a" {
+		t.Errorf("got %q without a cluster, want /n/a", got)
 	}
 }
 

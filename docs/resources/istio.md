@@ -3,12 +3,12 @@
 page_title: "k3d_istio Resource - k3d"
 subcategory: ""
 description: |-
-  Istio installed from its official Helm charts: base, then istiod, then an optional gateway, all at one pinned version. Create the namespace first, for example with k3d_namespace, and make workloads that use sidecar injection depend on this resource. With a gateway, do not label the namespace istio-injection: disabled: the gateway gets its proxy image through injection, so its pod never starts. A component that is removed or changed outside Terraform is restored by the next apply. Destroying this resource leaves Istio's CRDs in the cluster, as the chart intends, and reinstalling reuses them. An install made with istioctl has no Helm releases, so it cannot be imported: set take_ownership to adopt its objects with a new install. Import a Helm install with <cluster>/<namespace>. If Traefik is enabled on the cluster, a LoadBalancer gateway conflicts with it on ports 80 and 443.
+  Istio installed from its official Helm charts: base, then istiod, then an optional gateway, all at one pinned version. Create the namespace first, for example with k3d_namespace, and make workloads that use sidecar injection depend on this resource. With a gateway, do not label the namespace istio-injection: disabled: the gateway gets its proxy image through injection, so its pod never starts. A component that is removed or changed outside Terraform is restored by the next apply. Destroying this resource leaves Istio's CRDs in the cluster, as the chart intends, and reinstalling reuses them. An install made with istioctl has no Helm releases, so it cannot be imported: set take_ownership to adopt its objects with a new install. Import a Helm install with <cluster>/<namespace>, or with /<namespace> to use the provider's kubeconfig. If Traefik is enabled on the cluster, a LoadBalancer gateway conflicts with it on ports 80 and 443.
 ---
 
 # k3d_istio (Resource)
 
-Istio installed from its official Helm charts: `base`, then `istiod`, then an optional `gateway`, all at one pinned `version`. Create the namespace first, for example with `k3d_namespace`, and make workloads that use sidecar injection depend on this resource. With a gateway, do not label the namespace `istio-injection: disabled`: the gateway gets its proxy image through injection, so its pod never starts. A component that is removed or changed outside Terraform is restored by the next apply. Destroying this resource leaves Istio's CRDs in the cluster, as the chart intends, and reinstalling reuses them. An install made with `istioctl` has no Helm releases, so it cannot be imported: set `take_ownership` to adopt its objects with a new install. Import a Helm install with `<cluster>/<namespace>`. If Traefik is enabled on the cluster, a `LoadBalancer` gateway conflicts with it on ports 80 and 443.
+Istio installed from its official Helm charts: `base`, then `istiod`, then an optional `gateway`, all at one pinned `version`. Create the namespace first, for example with `k3d_namespace`, and make workloads that use sidecar injection depend on this resource. With a gateway, do not label the namespace `istio-injection: disabled`: the gateway gets its proxy image through injection, so its pod never starts. A component that is removed or changed outside Terraform is restored by the next apply. Destroying this resource leaves Istio's CRDs in the cluster, as the chart intends, and reinstalling reuses them. An install made with `istioctl` has no Helm releases, so it cannot be imported: set `take_ownership` to adopt its objects with a new install. Import a Helm install with `<cluster>/<namespace>`, or with `/<namespace>` to use the provider's `kubeconfig`. If Traefik is enabled on the cluster, a `LoadBalancer` gateway conflicts with it on ports 80 and 443.
 
 ## Example Usage
 
@@ -76,4 +76,6 @@ The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/c
 
 ```shell
 terraform import k3d_istio.mesh demo/istio-system
+
+terraform import k3d_istio.mesh /istio-system
 ```

@@ -82,7 +82,7 @@ func (r *helmReleaseResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"Every apply that changes something upgrades the release, and its values always match the configuration exactly. " +
 			"Changes made outside Terraform, such as a manual `helm upgrade` or `helm rollback`, show up as a new revision, and the next apply restores the configuration. " +
 			"Helm waits for resources before it runs `post-install` hooks, so `wait` hangs if those resources need the hook to become ready: use a regular Job or an init container. " +
-			"Creating a release that already exists fails: import it instead, with `<cluster>/<namespace>/<name>`. Private `oci://` charts use credentials from `helm registry login`.",
+			"Creating a release that already exists fails: import it instead, with `<cluster>/<namespace>/<name>`, or with `/<namespace>/<name>` to use the provider's `kubeconfig`. Private `oci://` charts use credentials from `helm registry login`.",
 		Attributes: map[string]schema.Attribute{
 			"id":         computedString("`<cluster>/<namespace>/<name>`.", false),
 			"cluster":    clusterAttribute(),
