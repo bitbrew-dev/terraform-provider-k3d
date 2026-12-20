@@ -2,7 +2,9 @@ package provider
 
 import (
 	"context"
+	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/bitbrew-dev/terraform-provider-k3d/internal/k3dclient"
@@ -149,6 +151,65 @@ func TestConfigureSetsDockerHost(t *testing.T) {
 			}
 			if got := os.Getenv(dockerHostEnv); got != tt.want {
 				t.Errorf("%s = %q, want %q", dockerHostEnv, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestConfigureKubeconfig(t *testing.T) {
+	const secret = "do-not-print-me"
+	fromConfig, fromEnv := testKubeconfig("config"), testKubeconfig("env")
+
+	tests := []struct {
+		name    string
+		value   any
+		env     string
+		want    types.String
+		wantErr string
+	}{
+		{name: "config wins over env", value: fromConfig, env: fromEnv, want: types.StringValue(fromConfig)},
+		{name: "env is the fallback", env: fromEnv, want: types.StringValue(fromEnv)},
+		{name: "unset stays null", want: types.StringNull()},
+		{name: "unknown does not fall back", value: tftypes.UnknownValue, env: fromEnv, want: types.StringUnknown()},
+		{name: "empty does not fall back", value: "", env: fromEnv, wantErr: "kubeconfig is empty"},
+		{name: "a path", value: "/home/" + secret, wantErr: "not its path"},
+		{name: "a path in env", env: "/home/" + secret, wantErr: "not its path"},
+		{name: "not a kubeconfig", value: "users: " + secret, wantErr: "parse kubeconfig"},
+		{name: "not yaml", value: "a: [" + secret, wantErr: "parse kubeconfig"},
+		{name: "no current context", value: "apiVersion: v1\nkind: Config\nusers: [{name: a, user: {token: " + secret + "}}]\n", wantErr: "has no context"},
+	}
+
+	schemaDef := providerSchema(t)
+	objectType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{"docker_host": tftypes.String, "kubeconfig": tftypes.String}}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv(kubeconfigEnv, tt.env)
+
+			var resp fwprovider.ConfigureResponse
+			New("test")().Configure(t.Context(), fwprovider.ConfigureRequest{Config: tfsdk.Config{
+				Schema: schemaDef,
+				Raw: tftypes.NewValue(objectType, map[string]tftypes.Value{
+					"docker_host": tftypes.NewValue(tftypes.String, nil),
+					"kubeconfig":  tftypes.NewValue(tftypes.String, tt.value),
+				}),
+			}}, &resp)
+
+			if tt.wantErr != "" {
+				message := fmt.Sprint(resp.Diagnostics)
+				if !resp.Diagnostics.HasError() || !strings.Contains(message, tt.wantErr) {
+					t.Errorf("got %s, want it to contain %q", message, tt.wantErr)
+				}
+				if strings.Contains(message, secret) {
+					t.Errorf("the error shows the kubeconfig: %s", message)
+				}
+				return
+			}
+			if resp.Diagnostics.HasError() {
+				t.Fatal(resp.Diagnostics)
+			}
+			if resp.ResourceData != tt.want || resp.DataSourceData != tt.want {
+				t.Errorf("got %v and %v, want %v", resp.ResourceData, resp.DataSourceData, tt.want)
 			}
 		})
 	}
