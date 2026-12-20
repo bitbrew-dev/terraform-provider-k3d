@@ -125,7 +125,7 @@ func TestConfigureSetsDockerHost(t *testing.T) {
 	}
 
 	schemaDef := providerSchema(t)
-	objectType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{"docker_host": tftypes.String}}
+	objectType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{"docker_host": tftypes.String, "kubeconfig": tftypes.String}}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -136,6 +136,7 @@ func TestConfigureSetsDockerHost(t *testing.T) {
 					Schema: schemaDef,
 					Raw: tftypes.NewValue(objectType, map[string]tftypes.Value{
 						"docker_host": tftypes.NewValue(tftypes.String, tt.value),
+						"kubeconfig":  tftypes.NewValue(tftypes.String, nil),
 					}),
 				},
 			}

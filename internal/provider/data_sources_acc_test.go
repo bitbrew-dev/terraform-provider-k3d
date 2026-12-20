@@ -121,10 +121,10 @@ func TestAccDataSources_missingObjectIsAnError(t *testing.T) {
 	}
 }
 
-func TestAccDataSources_needExactlyOneConnection(t *testing.T) {
+func TestAccDataSources_needAConnection(t *testing.T) {
 	resource.Test(t, testAccCaseFor(resource.TestStep{
 		Config:      "data \"k3d_namespace\" \"t\" {\n  name = \"a\"\n}\n",
-		ExpectError: regexp.MustCompile(`Exactly one of these attributes must be configured: \[cluster,kubeconfig\]`),
+		ExpectError: regexp.MustCompile(`no\s+cluster\s+to\s+connect\s+to`),
 	}))
 }
 

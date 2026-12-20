@@ -23,8 +23,8 @@ data "k3d_context" "main" {
 
 ### Optional
 
-- `cluster` (String) Cluster to read from. Exactly one of `cluster` or `kubeconfig` is required.
-- `kubeconfig` (String, Sensitive) Kubeconfig contents, for a cluster reached directly and not through Docker. It is stored in Terraform state.
+- `cluster` (String) Cluster to read from. Set only one of `cluster` or `kubeconfig`. With neither, the provider's `kubeconfig` is used.
+- `kubeconfig` (String, Sensitive) Kubeconfig contents, for a cluster reached directly and not through Docker. It is stored in Terraform state, unlike the provider's `kubeconfig`.
 
 ### Read-Only
 

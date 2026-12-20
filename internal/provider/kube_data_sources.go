@@ -5,11 +5,9 @@ import (
 	"fmt"
 
 	"github.com/bitbrew-dev/terraform-provider-k3d/internal/kube"
-	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 )
@@ -17,20 +15,14 @@ import (
 func dataConnectionAttributes() map[string]schema.Attribute {
 	return map[string]schema.Attribute{
 		"cluster": schema.StringAttribute{
-			MarkdownDescription: "Cluster to read from. Exactly one of `cluster` or `kubeconfig` is required.",
+			MarkdownDescription: "Cluster to read from. Set only one of `cluster` or `kubeconfig`. With neither, the provider's `kubeconfig` is used.",
 			Optional:            true,
 		},
 		"kubeconfig": schema.StringAttribute{
-			MarkdownDescription: "Kubeconfig contents, for a cluster reached directly and not through Docker. It is stored in Terraform state.",
+			MarkdownDescription: "Kubeconfig contents, for a cluster reached directly and not through Docker. It is stored in Terraform state, unlike the provider's `kubeconfig`.",
 			Optional:            true,
 			Sensitive:           true,
 		},
-	}
-}
-
-func dataConnectionValidators() []datasource.ConfigValidator {
-	return []datasource.ConfigValidator{
-		datasourcevalidator.ExactlyOneOf(path.MatchRoot("cluster"), path.MatchRoot("kubeconfig")),
 	}
 }
 
@@ -58,9 +50,9 @@ func namespaceOrDefault(namespace types.String) string {
 
 // readObject fetches an object for a data source. A missing object or cluster
 // is an error here, unlike in a resource, because nothing can be read.
-func readObject(ctx context.Context, cluster, kubeconfig types.String, ref kube.Ref) (*unstructured.Unstructured, diag.Diagnostics) {
+func (c connection) readObject(ctx context.Context, cluster, kubeconfig types.String, ref kube.Ref) (*unstructured.Unstructured, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	client, err := connect(ctx, cluster, kubeconfig)
+	client, err := c.connect(ctx, cluster, kubeconfig)
 	if err != nil {
 		diags.AddError("Failed to connect to the cluster", err.Error())
 		return nil, diags
@@ -82,12 +74,15 @@ func stringMapValue(ctx context.Context, values map[string]string) (types.Map, d
 
 // namespace data source
 
-var _ datasource.DataSourceWithConfigValidators = (*namespaceDataSource)(nil)
+var (
+	_ datasource.DataSourceWithConfigure        = (*namespaceDataSource)(nil)
+	_ datasource.DataSourceWithConfigValidators = (*namespaceDataSource)(nil)
+)
 
 // NewNamespaceDataSource returns the k3d_namespace data source.
 func NewNamespaceDataSource() datasource.DataSource { return &namespaceDataSource{} }
 
-type namespaceDataSource struct{}
+type namespaceDataSource struct{ dataSourceConnection }
 
 type namespaceDataModel struct {
 	ID          types.String `tfsdk:"id"`
@@ -117,7 +112,7 @@ func (d *namespaceDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 }
 
 func (d *namespaceDataSource) ConfigValidators(context.Context) []datasource.ConfigValidator {
-	return dataConnectionValidators()
+	return d.connectionValidators()
 }
 
 func (d *namespaceDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
@@ -127,7 +122,7 @@ func (d *namespaceDataSource) Read(ctx context.Context, req datasource.ReadReque
 		return
 	}
 
-	obj, diags := readObject(ctx, data.Cluster, data.Kubeconfig, namespaceRef(data.Name.ValueString()))
+	obj, diags := d.readObject(ctx, data.Cluster, data.Kubeconfig, namespaceRef(data.Name.ValueString()))
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -146,12 +141,15 @@ func (d *namespaceDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 // config map data source
 
-var _ datasource.DataSourceWithConfigValidators = (*configMapDataSource)(nil)
+var (
+	_ datasource.DataSourceWithConfigure        = (*configMapDataSource)(nil)
+	_ datasource.DataSourceWithConfigValidators = (*configMapDataSource)(nil)
+)
 
 // NewConfigMapDataSource returns the k3d_config_map data source.
 func NewConfigMapDataSource() datasource.DataSource { return &configMapDataSource{} }
 
-type configMapDataSource struct{}
+type configMapDataSource struct{ dataSourceConnection }
 
 type configMapDataModel struct {
 	ID          types.String `tfsdk:"id"`
@@ -183,7 +181,7 @@ func (d *configMapDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 }
 
 func (d *configMapDataSource) ConfigValidators(context.Context) []datasource.ConfigValidator {
-	return dataConnectionValidators()
+	return d.connectionValidators()
 }
 
 func (d *configMapDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
@@ -194,7 +192,7 @@ func (d *configMapDataSource) Read(ctx context.Context, req datasource.ReadReque
 	}
 
 	namespace := namespaceOrDefault(data.Namespace)
-	obj, diags := readObject(ctx, data.Cluster, data.Kubeconfig, configMapRef(namespace, data.Name.ValueString()))
+	obj, diags := d.readObject(ctx, data.Cluster, data.Kubeconfig, configMapRef(namespace, data.Name.ValueString()))
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -220,12 +218,15 @@ func (d *configMapDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 // secret data source
 
-var _ datasource.DataSourceWithConfigValidators = (*secretDataSource)(nil)
+var (
+	_ datasource.DataSourceWithConfigure        = (*secretDataSource)(nil)
+	_ datasource.DataSourceWithConfigValidators = (*secretDataSource)(nil)
+)
 
 // NewSecretDataSource returns the k3d_secret data source.
 func NewSecretDataSource() datasource.DataSource { return &secretDataSource{} }
 
-type secretDataSource struct{}
+type secretDataSource struct{ dataSourceConnection }
 
 type secretDataModel struct {
 	ID          types.String `tfsdk:"id"`
@@ -259,7 +260,7 @@ func (d *secretDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
 }
 
 func (d *secretDataSource) ConfigValidators(context.Context) []datasource.ConfigValidator {
-	return dataConnectionValidators()
+	return d.connectionValidators()
 }
 
 func (d *secretDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
@@ -270,7 +271,7 @@ func (d *secretDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	}
 
 	namespace := namespaceOrDefault(data.Namespace)
-	obj, diags := readObject(ctx, data.Cluster, data.Kubeconfig, secretRef(namespace, data.Name.ValueString()))
+	obj, diags := d.readObject(ctx, data.Cluster, data.Kubeconfig, secretRef(namespace, data.Name.ValueString()))
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -298,12 +299,15 @@ func (d *secretDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 
 // context data source
 
-var _ datasource.DataSourceWithConfigValidators = (*contextDataSource)(nil)
+var (
+	_ datasource.DataSourceWithConfigure        = (*contextDataSource)(nil)
+	_ datasource.DataSourceWithConfigValidators = (*contextDataSource)(nil)
+)
 
 // NewContextDataSource returns the k3d_context data source.
 func NewContextDataSource() datasource.DataSource { return &contextDataSource{} }
 
-type contextDataSource struct{}
+type contextDataSource struct{ dataSourceConnection }
 
 type contextDataModel struct {
 	ID          types.String `tfsdk:"id"`
@@ -338,7 +342,7 @@ func (d *contextDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 }
 
 func (d *contextDataSource) ConfigValidators(context.Context) []datasource.ConfigValidator {
-	return dataConnectionValidators()
+	return d.connectionValidators()
 }
 
 func (d *contextDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
@@ -348,7 +352,7 @@ func (d *contextDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		return
 	}
 
-	raw, err := resolveKubeconfig(ctx, data.Cluster, data.Kubeconfig)
+	raw, err := d.resolveKubeconfig(ctx, data.Cluster, data.Kubeconfig)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to read the kubeconfig", err.Error())
 		return

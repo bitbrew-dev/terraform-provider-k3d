@@ -29,10 +29,6 @@ const (
 	deleteTimeout      = 5 * time.Minute
 )
 
-// errClusterGone reports that a resource's cluster no longer exists, so the
-// object is gone with it. An unreachable Docker or API is a different error.
-var errClusterGone = errors.New("cluster not found")
-
 func clusterAttribute() schema.StringAttribute {
 	return schema.StringAttribute{
 		MarkdownDescription: "Cluster to manage the object in, usually `k3d_cluster.<name>.id`, so the object is recreated when the cluster is replaced. Exactly one of `cluster` or `kubeconfig` is required.",
