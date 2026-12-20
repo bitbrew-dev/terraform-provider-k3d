@@ -39,11 +39,11 @@ resource "k3d_job" "seed" {
 - `annotations` (Map of String) Annotations on the job.
 - `args` (List of String) Container arguments.
 - `backoff_limit` (Number) Retries before the job fails. Defaults to 6.
-- `cluster` (String) Cluster to manage the object in, usually `k3d_cluster.<name>.id`, so the object is recreated when the cluster is replaced. Exactly one of `cluster` or `kubeconfig` is required.
+- `cluster` (String) Cluster to manage the object in, usually `k3d_cluster.<name>.id`, so the object is recreated when the cluster is replaced. Set only one of `cluster` or `kubeconfig`. With neither, the provider's `kubeconfig` is used.
 - `command` (List of String) Container command.
 - `env` (Map of String) Environment variables.
 - `image_pull_secrets` (List of String) Names of pull secrets.
-- `kubeconfig` (String, Sensitive) Kubeconfig contents, for a cluster that is reached directly and not through Docker. Not recorded as a dependency on the cluster's lifetime, so prefer `cluster` for clusters in the same configuration. It is stored in Terraform state, so use an encrypted state backend.
+- `kubeconfig` (String, Sensitive) Kubeconfig contents, for a cluster that is reached directly and not through Docker. Not recorded as a dependency on the cluster's lifetime, so prefer `cluster` for clusters in the same configuration. It is stored in Terraform state, so use an encrypted state backend, or set `kubeconfig` on the provider, which is not stored.
 - `labels` (Map of String) Labels on the job.
 - `namespace` (String) Namespace of the object. Defaults to `default`.
 - `pod_annotations` (Map of String) Annotations on the job's pods.

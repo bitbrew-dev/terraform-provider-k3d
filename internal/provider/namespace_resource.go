@@ -12,6 +12,7 @@ import (
 
 var (
 	_ resource.Resource                     = (*namespaceResource)(nil)
+	_ resource.ResourceWithConfigure        = (*namespaceResource)(nil)
 	_ resource.ResourceWithImportState      = (*namespaceResource)(nil)
 	_ resource.ResourceWithConfigValidators = (*namespaceResource)(nil)
 )
@@ -21,7 +22,7 @@ func NewNamespaceResource() resource.Resource {
 	return &namespaceResource{}
 }
 
-type namespaceResource struct{}
+type namespaceResource struct{ resourceConnection }
 
 type namespaceModel struct {
 	ID          types.String `tfsdk:"id"`
@@ -56,7 +57,7 @@ func (r *namespaceResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 }
 
 func (r *namespaceResource) ConfigValidators(context.Context) []resource.ConfigValidator {
-	return connectionValidators()
+	return r.connectionValidators()
 }
 
 func (r *namespaceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -66,7 +67,7 @@ func (r *namespaceResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 
-	client, err := connect(ctx, plan.Cluster, plan.Kubeconfig)
+	client, err := r.connect(ctx, plan.Cluster, plan.Kubeconfig)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -110,7 +111,7 @@ func (r *namespaceResource) Read(ctx context.Context, req resource.ReadRequest, 
 		return
 	}
 
-	client, err := connect(ctx, data.Cluster, data.Kubeconfig)
+	client, err := r.connect(ctx, data.Cluster, data.Kubeconfig)
 	if isGone(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -149,7 +150,7 @@ func (r *namespaceResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 
-	client, err := connect(ctx, plan.Cluster, plan.Kubeconfig)
+	client, err := r.connect(ctx, plan.Cluster, plan.Kubeconfig)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -167,7 +168,7 @@ func (r *namespaceResource) Delete(ctx context.Context, req resource.DeleteReque
 		return
 	}
 
-	client, err := connect(ctx, state.Cluster, state.Kubeconfig)
+	client, err := r.connect(ctx, state.Cluster, state.Kubeconfig)
 	if isGone(err) {
 		return
 	}

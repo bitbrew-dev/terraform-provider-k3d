@@ -13,6 +13,7 @@ import (
 
 var (
 	_ resource.Resource                     = (*istioResource)(nil)
+	_ resource.ResourceWithConfigure        = (*istioResource)(nil)
 	_ resource.ResourceWithImportState      = (*istioResource)(nil)
 	_ resource.ResourceWithConfigValidators = (*istioResource)(nil)
 	_ resource.ResourceWithModifyPlan       = (*istioResource)(nil)
@@ -23,8 +24,8 @@ func NewIstioResource() resource.Resource {
 	return &istioResource{}
 }
 
-func istioClient(ctx context.Context, m istioModel) (*helm.Client, error) {
-	raw, err := resolveKubeconfig(ctx, m.Cluster, m.Kubeconfig)
+func (r *istioResource) istioClient(ctx context.Context, m istioModel) (*helm.Client, error) {
+	raw, err := r.resolveKubeconfig(ctx, m.Cluster, m.Kubeconfig)
 	if err != nil {
 		return nil, err
 	}
@@ -143,7 +144,7 @@ func (r *istioResource) Create(ctx context.Context, req resource.CreateRequest, 
 		return
 	}
 
-	client, err := istioClient(ctx, plan)
+	client, err := r.istioClient(ctx, plan)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -191,7 +192,7 @@ func (r *istioResource) Read(ctx context.Context, req resource.ReadRequest, resp
 		return
 	}
 
-	client, err := istioClient(ctx, data)
+	client, err := r.istioClient(ctx, data)
 	if isGone(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -223,7 +224,7 @@ func (r *istioResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		return
 	}
 
-	client, err := istioClient(ctx, plan)
+	client, err := r.istioClient(ctx, plan)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -275,7 +276,7 @@ func (r *istioResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 		return
 	}
 
-	client, err := istioClient(ctx, state)
+	client, err := r.istioClient(ctx, state)
 	if isGone(err) {
 		return
 	}

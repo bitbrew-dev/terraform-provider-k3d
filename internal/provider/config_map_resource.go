@@ -13,6 +13,7 @@ import (
 
 var (
 	_ resource.Resource                     = (*configMapResource)(nil)
+	_ resource.ResourceWithConfigure        = (*configMapResource)(nil)
 	_ resource.ResourceWithImportState      = (*configMapResource)(nil)
 	_ resource.ResourceWithConfigValidators = (*configMapResource)(nil)
 )
@@ -22,7 +23,7 @@ func NewConfigMapResource() resource.Resource {
 	return &configMapResource{}
 }
 
-type configMapResource struct{}
+type configMapResource struct{ resourceConnection }
 
 type configMapModel struct {
 	ID          types.String `tfsdk:"id"`
@@ -64,7 +65,7 @@ func (r *configMapResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 }
 
 func (r *configMapResource) ConfigValidators(context.Context) []resource.ConfigValidator {
-	return connectionValidators()
+	return r.connectionValidators()
 }
 
 func buildConfigMap(ctx context.Context, m configMapModel) (*unstructured.Unstructured, error) {
@@ -95,7 +96,7 @@ func (r *configMapResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 
-	client, err := connect(ctx, plan.Cluster, plan.Kubeconfig)
+	client, err := r.connect(ctx, plan.Cluster, plan.Kubeconfig)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -137,7 +138,7 @@ func (r *configMapResource) Read(ctx context.Context, req resource.ReadRequest, 
 		return
 	}
 
-	client, err := connect(ctx, data.Cluster, data.Kubeconfig)
+	client, err := r.connect(ctx, data.Cluster, data.Kubeconfig)
 	if isGone(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -185,7 +186,7 @@ func (r *configMapResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 
-	client, err := connect(ctx, plan.Cluster, plan.Kubeconfig)
+	client, err := r.connect(ctx, plan.Cluster, plan.Kubeconfig)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -204,7 +205,7 @@ func (r *configMapResource) Delete(ctx context.Context, req resource.DeleteReque
 		return
 	}
 
-	client, err := connect(ctx, state.Cluster, state.Kubeconfig)
+	client, err := r.connect(ctx, state.Cluster, state.Kubeconfig)
 	if isGone(err) {
 		return
 	}

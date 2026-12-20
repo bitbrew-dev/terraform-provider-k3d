@@ -22,6 +22,7 @@ const defaultBackoffLimit = 6
 
 var (
 	_ resource.Resource                     = (*jobResource)(nil)
+	_ resource.ResourceWithConfigure        = (*jobResource)(nil)
 	_ resource.ResourceWithImportState      = (*jobResource)(nil)
 	_ resource.ResourceWithConfigValidators = (*jobResource)(nil)
 	_ resource.ResourceWithModifyPlan       = (*jobResource)(nil)
@@ -32,7 +33,7 @@ func NewJobResource() resource.Resource {
 	return &jobResource{}
 }
 
-type jobResource struct{}
+type jobResource struct{ resourceConnection }
 
 type jobModel struct {
 	ID                 types.String `tfsdk:"id"`
@@ -118,7 +119,7 @@ func (r *jobResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 }
 
 func (r *jobResource) ConfigValidators(context.Context) []resource.ConfigValidator {
-	return connectionValidators()
+	return r.connectionValidators()
 }
 
 // ModifyPlan replaces the job on any change to its immutable fields. After an
@@ -230,7 +231,7 @@ func (r *jobResource) Create(ctx context.Context, req resource.CreateRequest, re
 		return
 	}
 
-	client, err := connect(ctx, plan.Cluster, plan.Kubeconfig)
+	client, err := r.connect(ctx, plan.Cluster, plan.Kubeconfig)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -282,7 +283,7 @@ func (r *jobResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 		return
 	}
 
-	client, err := connect(ctx, data.Cluster, data.Kubeconfig)
+	client, err := r.connect(ctx, data.Cluster, data.Kubeconfig)
 	if isGone(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -322,7 +323,7 @@ func (r *jobResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 		return
 	}
 
-	client, err := connect(ctx, state.Cluster, state.Kubeconfig)
+	client, err := r.connect(ctx, state.Cluster, state.Kubeconfig)
 	if isGone(err) {
 		return
 	}

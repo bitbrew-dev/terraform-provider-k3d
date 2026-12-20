@@ -8,12 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bitbrew-dev/terraform-provider-k3d/internal/k3dclient"
 	"github.com/bitbrew-dev/terraform-provider-k3d/internal/kube"
-	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
@@ -31,7 +27,7 @@ const (
 
 func clusterAttribute() schema.StringAttribute {
 	return schema.StringAttribute{
-		MarkdownDescription: "Cluster to manage the object in, usually `k3d_cluster.<name>.id`, so the object is recreated when the cluster is replaced. Exactly one of `cluster` or `kubeconfig` is required.",
+		MarkdownDescription: "Cluster to manage the object in, usually `k3d_cluster.<name>.id`, so the object is recreated when the cluster is replaced. Set only one of `cluster` or `kubeconfig`. With neither, the provider's `kubeconfig` is used.",
 		Optional:            true,
 		PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 	}
@@ -39,7 +35,7 @@ func clusterAttribute() schema.StringAttribute {
 
 func kubeconfigAttribute() schema.StringAttribute {
 	return schema.StringAttribute{
-		MarkdownDescription: "Kubeconfig contents, for a cluster that is reached directly and not through Docker. Not recorded as a dependency on the cluster's lifetime, so prefer `cluster` for clusters in the same configuration. It is stored in Terraform state, so use an encrypted state backend.",
+		MarkdownDescription: "Kubeconfig contents, for a cluster that is reached directly and not through Docker. Not recorded as a dependency on the cluster's lifetime, so prefer `cluster` for clusters in the same configuration. It is stored in Terraform state, so use an encrypted state backend, or set `kubeconfig` on the provider, which is not stored.",
 		Optional:            true,
 		Sensitive:           true,
 	}
@@ -70,34 +66,6 @@ func namespaceAttribute() schema.StringAttribute {
 		Default:             stringdefault.StaticString(defaultNamespace),
 		PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 	}
-}
-
-func connectionValidators() []resource.ConfigValidator {
-	return []resource.ConfigValidator{
-		resourcevalidator.ExactlyOneOf(path.MatchRoot("cluster"), path.MatchRoot("kubeconfig")),
-	}
-}
-
-// connect returns a client for a resource. It runs only at apply and refresh,
-// never while planning a new object, so an object can share an apply with the
-// cluster it lives in.
-func connect(ctx context.Context, cluster, kubeconfig types.String) (*kube.Client, error) {
-	raw, err := resolveKubeconfig(ctx, cluster, kubeconfig)
-	if err != nil {
-		return nil, err
-	}
-	return kube.New(raw)
-}
-
-func resolveKubeconfig(ctx context.Context, cluster, kubeconfig types.String) (string, error) {
-	if cluster.IsNull() {
-		return kubeconfig.ValueString(), nil
-	}
-	raw, err := k3dclient.GetKubeconfig(ctx, cluster.ValueString())
-	if errors.Is(err, k3dclient.ErrNotFound) {
-		return "", fmt.Errorf("%w: %s", errClusterGone, cluster.ValueString())
-	}
-	return raw, err
 }
 
 // isGone reports whether an error means the object no longer exists, either on

@@ -29,6 +29,7 @@ const defaultSecretType = "Opaque"
 
 var (
 	_ resource.Resource                     = (*secretResource)(nil)
+	_ resource.ResourceWithConfigure        = (*secretResource)(nil)
 	_ resource.ResourceWithImportState      = (*secretResource)(nil)
 	_ resource.ResourceWithConfigValidators = (*secretResource)(nil)
 	_ resource.ResourceWithModifyPlan       = (*secretResource)(nil)
@@ -39,7 +40,7 @@ func NewSecretResource() resource.Resource {
 	return &secretResource{}
 }
 
-type secretResource struct{}
+type secretResource struct{ resourceConnection }
 
 type secretModel struct {
 	ID            types.String `tfsdk:"id"`
@@ -112,7 +113,7 @@ func (r *secretResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 }
 
 func (r *secretResource) ConfigValidators(context.Context) []resource.ConfigValidator {
-	return append(connectionValidators(), resourcevalidator.ExactlyOneOf(path.MatchRoot("data"), path.MatchRoot("data_wo")))
+	return append(r.connectionValidators(), resourcevalidator.ExactlyOneOf(path.MatchRoot("data"), path.MatchRoot("data_wo")))
 }
 
 // ModifyPlan sets data_hash during plan where possible, so workloads using it
@@ -203,7 +204,7 @@ func (r *secretResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 
-	client, err := connect(ctx, plan.Cluster, plan.Kubeconfig)
+	client, err := r.connect(ctx, plan.Cluster, plan.Kubeconfig)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -254,7 +255,7 @@ func (r *secretResource) Read(ctx context.Context, req resource.ReadRequest, res
 		return
 	}
 
-	client, err := connect(ctx, data.Cluster, data.Kubeconfig)
+	client, err := r.connect(ctx, data.Cluster, data.Kubeconfig)
 	if isGone(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -329,7 +330,7 @@ func (r *secretResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 
-	client, err := connect(ctx, plan.Cluster, plan.Kubeconfig)
+	client, err := r.connect(ctx, plan.Cluster, plan.Kubeconfig)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -348,7 +349,7 @@ func (r *secretResource) Delete(ctx context.Context, req resource.DeleteRequest,
 		return
 	}
 
-	client, err := connect(ctx, state.Cluster, state.Kubeconfig)
+	client, err := r.connect(ctx, state.Cluster, state.Kubeconfig)
 	if isGone(err) {
 		return
 	}

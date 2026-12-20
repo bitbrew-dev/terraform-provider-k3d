@@ -36,7 +36,7 @@ const (
 
 var istioVersionPattern = regexp.MustCompile(`^\d+\.\d+\.\d+`)
 
-type istioResource struct{}
+type istioResource struct{ resourceConnection }
 
 type istioModel struct {
 	ID              types.String `tfsdk:"id"`
@@ -178,7 +178,7 @@ func (r *istioResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 }
 
 func (r *istioResource) ConfigValidators(context.Context) []resource.ConfigValidator {
-	return connectionValidators()
+	return r.connectionValidators()
 }
 
 // ModifyPlan needs no cluster. A component changed outside Terraform plans an
