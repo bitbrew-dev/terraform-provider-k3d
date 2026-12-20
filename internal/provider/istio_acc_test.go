@@ -231,6 +231,12 @@ func TestAccIstio_lifecycle(t *testing.T) {
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"version", "gateway", "gateway.%", "gateway.http_node_port", "gateway_revision", "repository", "take_ownership", "timeout"},
 			},
+			testAccImportWithoutCluster(t, name, address, "/istio-system", func(states []*terraform.InstanceState) error {
+				if len(states) != 1 || states[0].Attributes["cluster"] != "" || states[0].Attributes["status"] != "deployed" {
+					return fmt.Errorf("imported %v", states)
+				}
+				return nil
+			}),
 		},
 	})
 }

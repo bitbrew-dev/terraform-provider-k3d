@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 )
 
@@ -257,6 +258,12 @@ resource "k3d_argocd_application" "guestbook" {
 			ImportStateVerify:       true,
 			ImportStateVerifyIgnore: []string{"source", "source.%", "source.path", "source.repo_url", "source.target_revision", "destination", "destination.%", "destination.namespace", "sync_policy", "sync_policy.%", "sync_policy.automated", "sync_policy.prune", "sync_policy.self_heal", "sync_policy.sync_options", "sync_policy.sync_options.#", "sync_policy.sync_options.0", "sync_policy.sync_options.1", "project", "cascade_delete", "wait_for_sync", "timeout"},
 		},
+		testAccImportWithoutCluster(t, cluster, address, "/argocd/guestbook", func(states []*terraform.InstanceState) error {
+			if len(states) != 1 || states[0].Attributes["cluster"] != "" || states[0].Attributes["sync_status"] != "Synced" {
+				return fmt.Errorf("imported %v", states)
+			}
+			return nil
+		}),
 		resource.TestStep{
 			Config: platform,
 			Check: testAccCheck(func() error {
