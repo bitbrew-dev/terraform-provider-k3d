@@ -21,6 +21,7 @@ const manifestImportSeparator = "|"
 
 var (
 	_ resource.Resource                     = (*manifestResource)(nil)
+	_ resource.ResourceWithConfigure        = (*manifestResource)(nil)
 	_ resource.ResourceWithImportState      = (*manifestResource)(nil)
 	_ resource.ResourceWithConfigValidators = (*manifestResource)(nil)
 	_ resource.ResourceWithModifyPlan       = (*manifestResource)(nil)
@@ -32,7 +33,7 @@ func NewManifestResource() resource.Resource {
 	return &manifestResource{}
 }
 
-type manifestResource struct{}
+type manifestResource struct{ resourceConnection }
 
 type manifestModel struct {
 	ID         types.String `tfsdk:"id"`
@@ -111,7 +112,7 @@ func validManifest() validator.String {
 }
 
 func (r *manifestResource) ConfigValidators(context.Context) []resource.ConfigValidator {
-	return connectionValidators()
+	return r.connectionValidators()
 }
 
 // ValidateConfig warns about secrets, whose values would appear in plans.
@@ -235,7 +236,7 @@ func (r *manifestResource) Create(ctx context.Context, req resource.CreateReques
 		resp.Diagnostics.AddAttributeError(path.Root("timeout"), "Invalid timeout", err.Error())
 		return
 	}
-	client, err := connect(ctx, plan.Cluster, plan.Kubeconfig)
+	client, err := r.connect(ctx, plan.Cluster, plan.Kubeconfig)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -278,7 +279,7 @@ func (r *manifestResource) Read(ctx context.Context, req resource.ReadRequest, r
 		return
 	}
 
-	client, err := connect(ctx, data.Cluster, data.Kubeconfig)
+	client, err := r.connect(ctx, data.Cluster, data.Kubeconfig)
 	if isGone(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -314,7 +315,7 @@ func (r *manifestResource) Update(ctx context.Context, req resource.UpdateReques
 		resp.Diagnostics.AddAttributeError(path.Root("timeout"), "Invalid timeout", err.Error())
 		return
 	}
-	client, err := connect(ctx, plan.Cluster, plan.Kubeconfig)
+	client, err := r.connect(ctx, plan.Cluster, plan.Kubeconfig)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -341,7 +342,7 @@ func (r *manifestResource) Delete(ctx context.Context, req resource.DeleteReques
 		return
 	}
 
-	client, err := connect(ctx, state.Cluster, state.Kubeconfig)
+	client, err := r.connect(ctx, state.Cluster, state.Kubeconfig)
 	if isGone(err) {
 		return
 	}

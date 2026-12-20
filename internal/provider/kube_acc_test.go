@@ -29,6 +29,9 @@ var (
 )
 
 func TestMain(m *testing.M) {
+	if err := os.Unsetenv(kubeconfigEnv); err != nil {
+		panic(err)
+	}
 	code := m.Run()
 	if sharedClusterName != "" {
 		if err := k3dclient.DeleteCluster(context.Background(), sharedClusterName); err != nil {
@@ -953,13 +956,13 @@ func TestAccKube_validation(t *testing.T) {
 			name:     "no connection",
 			resource: "k3d_namespace",
 			body:     `name = "a"`,
-			wantErr:  `Exactly one of these attributes must be configured: \[cluster,kubeconfig\]`,
+			wantErr:  `no\s+cluster\s+to\s+connect\s+to`,
 		},
 		{
 			name:     "both connections",
 			resource: "k3d_namespace",
 			body:     "name = \"a\"\n  kubeconfig = \"k\"" + connection,
-			wantErr:  `Exactly one of these attributes must be configured: \[cluster,kubeconfig\]`,
+			wantErr:  `These attributes cannot be configured together: \[cluster,kubeconfig\]`,
 		},
 		{
 			name:     "secret with no data",

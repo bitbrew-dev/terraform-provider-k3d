@@ -27,7 +27,7 @@ const (
 	appliedRevisionKey    = "applied_revision"
 )
 
-type helmReleaseResource struct{}
+type helmReleaseResource struct{ resourceConnection }
 
 type helmReleaseModel struct {
 	ID                   types.String `tfsdk:"id"`
@@ -166,7 +166,7 @@ func (r *helmReleaseResource) Schema(_ context.Context, _ resource.SchemaRequest
 }
 
 func (r *helmReleaseResource) ConfigValidators(context.Context) []resource.ConfigValidator {
-	return append(connectionValidators(),
+	return append(r.connectionValidators(),
 		resourcevalidator.ExactlyOneOf(path.MatchRoot("src_path"), path.MatchRoot("chart")),
 	)
 }

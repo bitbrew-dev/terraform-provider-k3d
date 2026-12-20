@@ -51,8 +51,8 @@ resource "k3d_argocd_application" "guestbook" {
 ### Optional
 
 - `cascade_delete` (Boolean) Delete the deployed objects along with the Application. Defaults to `true`.
-- `cluster` (String) Cluster to manage the object in, usually `k3d_cluster.<name>.id`, so the object is recreated when the cluster is replaced. Exactly one of `cluster` or `kubeconfig` is required.
-- `kubeconfig` (String, Sensitive) Kubeconfig contents, for a cluster that is reached directly and not through Docker. Not recorded as a dependency on the cluster's lifetime, so prefer `cluster` for clusters in the same configuration. It is stored in Terraform state, so use an encrypted state backend.
+- `cluster` (String) Cluster to manage the object in, usually `k3d_cluster.<name>.id`, so the object is recreated when the cluster is replaced. Set only one of `cluster` or `kubeconfig`. With neither, the provider's `kubeconfig` is used.
+- `kubeconfig` (String, Sensitive) Kubeconfig contents, for a cluster that is reached directly and not through Docker. Not recorded as a dependency on the cluster's lifetime, so prefer `cluster` for clusters in the same configuration. It is stored in Terraform state, so use an encrypted state backend, or set `kubeconfig` on the provider, which is not stored.
 - `namespace` (String) Namespace Argo CD runs in. Defaults to `argocd`.
 - `project` (String) Argo CD project. Defaults to `default`.
 - `sync_policy` (Attributes) When to sync. Left out, syncing is manual. (see [below for nested schema](#nestedatt--sync_policy))

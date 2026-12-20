@@ -57,10 +57,10 @@ resource "k3d_helm_release" "local" {
 - `chart` (String) Chart name in `repository`, or a full `oci://` reference.
 - `chart_version` (String) Exact chart version. Required with `chart`, so a release is reproducible.
 - `cleanup_on_fail` (Boolean) Delete objects a failed upgrade created. Defaults to `false`.
-- `cluster` (String) Cluster to manage the object in, usually `k3d_cluster.<name>.id`, so the object is recreated when the cluster is replaced. Exactly one of `cluster` or `kubeconfig` is required.
+- `cluster` (String) Cluster to manage the object in, usually `k3d_cluster.<name>.id`, so the object is recreated when the cluster is replaced. Set only one of `cluster` or `kubeconfig`. With neither, the provider's `kubeconfig` is used.
 - `create_namespace` (Boolean) Create the namespace if it is missing. It is not removed with the release. Defaults to `false`.
 - `expected_chart_digest` (String) Fail the plan unless the local chart has this `chart_digest`, which pins it to known content.
-- `kubeconfig` (String, Sensitive) Kubeconfig contents, for a cluster that is reached directly and not through Docker. Not recorded as a dependency on the cluster's lifetime, so prefer `cluster` for clusters in the same configuration. It is stored in Terraform state, so use an encrypted state backend.
+- `kubeconfig` (String, Sensitive) Kubeconfig contents, for a cluster that is reached directly and not through Docker. Not recorded as a dependency on the cluster's lifetime, so prefer `cluster` for clusters in the same configuration. It is stored in Terraform state, so use an encrypted state backend, or set `kubeconfig` on the provider, which is not stored.
 - `max_history` (Number) Revisions to keep. Defaults to 10.
 - `namespace` (String) Namespace of the object. Defaults to `default`.
 - `plain_http` (Boolean) Use HTTP instead of HTTPS for an `oci://` registry, such as a local `k3d_registry`. Defaults to `false`.

@@ -16,6 +16,7 @@ import (
 
 var (
 	_ resource.Resource                     = (*helmReleaseResource)(nil)
+	_ resource.ResourceWithConfigure        = (*helmReleaseResource)(nil)
 	_ resource.ResourceWithImportState      = (*helmReleaseResource)(nil)
 	_ resource.ResourceWithConfigValidators = (*helmReleaseResource)(nil)
 	_ resource.ResourceWithModifyPlan       = (*helmReleaseResource)(nil)
@@ -27,8 +28,8 @@ func NewHelmReleaseResource() resource.Resource {
 	return &helmReleaseResource{}
 }
 
-func releaseClient(ctx context.Context, m helmReleaseModel) (*helm.Client, error) {
-	raw, err := resolveKubeconfig(ctx, m.Cluster, m.Kubeconfig)
+func (r *helmReleaseResource) releaseClient(ctx context.Context, m helmReleaseModel) (*helm.Client, error) {
+	raw, err := r.resolveKubeconfig(ctx, m.Cluster, m.Kubeconfig)
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +125,7 @@ func (r *helmReleaseResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 
-	client, err := releaseClient(ctx, plan)
+	client, err := r.releaseClient(ctx, plan)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -166,7 +167,7 @@ func (r *helmReleaseResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 
-	client, err := releaseClient(ctx, data)
+	client, err := r.releaseClient(ctx, data)
 	if isGone(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -200,7 +201,7 @@ func (r *helmReleaseResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
-	client, err := releaseClient(ctx, plan)
+	client, err := r.releaseClient(ctx, plan)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -230,7 +231,7 @@ func (r *helmReleaseResource) Delete(ctx context.Context, req resource.DeleteReq
 		return
 	}
 
-	client, err := releaseClient(ctx, state)
+	client, err := r.releaseClient(ctx, state)
 	if isGone(err) {
 		return
 	}

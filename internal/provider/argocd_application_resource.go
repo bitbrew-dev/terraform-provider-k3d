@@ -29,6 +29,7 @@ const (
 
 var (
 	_ resource.Resource                     = (*argoApplicationResource)(nil)
+	_ resource.ResourceWithConfigure        = (*argoApplicationResource)(nil)
 	_ resource.ResourceWithImportState      = (*argoApplicationResource)(nil)
 	_ resource.ResourceWithConfigValidators = (*argoApplicationResource)(nil)
 	_ resource.ResourceWithValidateConfig   = (*argoApplicationResource)(nil)
@@ -39,7 +40,7 @@ func NewArgoApplicationResource() resource.Resource {
 	return &argoApplicationResource{}
 }
 
-type argoApplicationResource struct{}
+type argoApplicationResource struct{ resourceConnection }
 
 type argoApplicationModel struct {
 	ID            types.String `tfsdk:"id"`
@@ -178,7 +179,7 @@ func (r *argoApplicationResource) Schema(_ context.Context, _ resource.SchemaReq
 }
 
 func (r *argoApplicationResource) ConfigValidators(context.Context) []resource.ConfigValidator {
-	return connectionValidators()
+	return r.connectionValidators()
 }
 
 // ValidateConfig checks combinations without contacting the cluster.
@@ -369,7 +370,7 @@ func (r *argoApplicationResource) Create(ctx context.Context, req resource.Creat
 		return
 	}
 
-	client, err := connect(ctx, plan.Cluster, plan.Kubeconfig)
+	client, err := r.connect(ctx, plan.Cluster, plan.Kubeconfig)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -401,7 +402,7 @@ func (r *argoApplicationResource) Read(ctx context.Context, req resource.ReadReq
 		return
 	}
 
-	client, err := connect(ctx, data.Cluster, data.Kubeconfig)
+	client, err := r.connect(ctx, data.Cluster, data.Kubeconfig)
 	if isGone(err) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -432,7 +433,7 @@ func (r *argoApplicationResource) Update(ctx context.Context, req resource.Updat
 		return
 	}
 
-	client, err := connect(ctx, plan.Cluster, plan.Kubeconfig)
+	client, err := r.connect(ctx, plan.Cluster, plan.Kubeconfig)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to connect to the cluster", err.Error())
 		return
@@ -453,7 +454,7 @@ func (r *argoApplicationResource) Delete(ctx context.Context, req resource.Delet
 		return
 	}
 
-	client, err := connect(ctx, state.Cluster, state.Kubeconfig)
+	client, err := r.connect(ctx, state.Cluster, state.Kubeconfig)
 	if isGone(err) {
 		return
 	}

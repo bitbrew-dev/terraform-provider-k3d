@@ -40,10 +40,10 @@ resource "k3d_istio" "mesh" {
 ### Optional
 
 - `base_values` (List of String) YAML documents for the `base` chart, merged in order.
-- `cluster` (String) Cluster to manage the object in, usually `k3d_cluster.<name>.id`, so the object is recreated when the cluster is replaced. Exactly one of `cluster` or `kubeconfig` is required.
+- `cluster` (String) Cluster to manage the object in, usually `k3d_cluster.<name>.id`, so the object is recreated when the cluster is replaced. Set only one of `cluster` or `kubeconfig`. With neither, the provider's `kubeconfig` is used.
 - `gateway` (Attributes) An ingress gateway. Left out, no gateway is installed. (see [below for nested schema](#nestedatt--gateway))
 - `istiod_values` (List of String) YAML documents for the `istiod` chart, merged in order, such as `meshConfig` or `pilot.resources`. Images come from `docker.io/istio` unless you set `global.hub`.
-- `kubeconfig` (String, Sensitive) Kubeconfig contents, for a cluster that is reached directly and not through Docker. Not recorded as a dependency on the cluster's lifetime, so prefer `cluster` for clusters in the same configuration. It is stored in Terraform state, so use an encrypted state backend.
+- `kubeconfig` (String, Sensitive) Kubeconfig contents, for a cluster that is reached directly and not through Docker. Not recorded as a dependency on the cluster's lifetime, so prefer `cluster` for clusters in the same configuration. It is stored in Terraform state, so use an encrypted state backend, or set `kubeconfig` on the provider, which is not stored.
 - `namespace` (String) Existing namespace for every component. Defaults to `istio-system`.
 - `repository` (String) Chart repository, for use with a mirror. Defaults to Istio's official repository.
 - `take_ownership` (Boolean) Let the install adopt existing objects, such as ones from `istioctl`. Defaults to `false`.
