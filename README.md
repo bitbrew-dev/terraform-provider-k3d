@@ -105,6 +105,36 @@ resource "k3d_helm_release" "app" {
 
 The `image.repository` and `image.tag` names depend on the chart.
 
+### Sharing a release with a CLI
+
+By default Terraform owns the release: after a `helm upgrade` from a CLI or CI, the next apply restores the configuration. Set `install_once` when something else owns the upgrades:
+
+```hcl
+resource "k3d_helm_release" "api" {
+  cluster      = k3d_cluster.main.id
+  name         = "api"
+  src_path     = abspath("${path.module}/../api/chart")
+  install_once = true
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+```
+
+| When | What Terraform does |
+|---|---|
+| The release is missing, or was deleted | Installs it |
+| It exists, and you import it | Records the configuration, with no new Helm revision |
+| The CLI upgrades it, or an upgrade fails | Nothing. `revision` and `status` show the live release |
+| You change an argument | Records it in state only |
+| You turn `install_once` off | Upgrades the release to the configuration, so update that first to match what runs |
+| You destroy it, or change `name`, `namespace`, or `cluster` | Uninstalls it. `prevent_destroy` guards against this |
+
+- **The configuration can drift** from what runs, and the plan does not show it.
+- **`ignore_changes` is not enough:** without `install_once`, the next apply still restores the old version. Do not combine `install_once` with `ignore_changes = all`, which can hide `install_once` itself.
+- **A failed first install** is uninstalled and installed again by the next apply. If you repaired it with the CLI, run `terraform untaint` on it first.
+
 ## Managing a remote cluster by kubeconfig
 
 Set `kubeconfig` on the provider to manage a cluster that Docker on this machine cannot see. Leave `cluster` and `kubeconfig` off the resources, and they use the provider's:
